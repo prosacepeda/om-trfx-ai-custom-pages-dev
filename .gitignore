@@ -1,0 +1,40 @@
+# ── Environment & secrets ──────────────────────────────────────────────────────
+.env
+.env.*
+.env.example
+
+# ── Certificates & keys ────────────────────────────────────────────────────────
+certs/
+*.pem
+*.key
+*.cer
+*.crt
+*.p12
+*.pfx
+
+# ── Docker (not required in source repository) ────────────────────────────────
+Dockerfile
+docker-compose*.yml
+docker-entrypoint.sh
+.dockerignore
+
+# ── Dependencies ───────────────────────────────────────────────────────────────
+node_modules/
+
+# ── Build output ───────────────────────────────────────────────────────────────
+dist/
+
+# ── Logs ───────────────────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+
+# ── OS artefacts ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Editor / IDE ──────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo

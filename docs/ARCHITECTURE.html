@@ -1,0 +1,591 @@
+<!--
+  Custom Page Builder — Architecture & Design Documentation
+  Ready for Confluence: paste this into the HTML macro (Insert > Other Macros > HTML).
+  Diagrams render via Mermaid.js loaded from CDN. Requires browser internet access.
+-->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+</script>
+
+<style>
+  .arch-doc { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #172B4D; line-height: 1.6; max-width: 960px; }
+  .arch-doc h1 { font-size: 2em; border-bottom: 3px solid #0052CC; padding-bottom: 8px; margin-top: 0; }
+  .arch-doc h2 { font-size: 1.5em; border-bottom: 1px solid #DFE1E6; padding-bottom: 6px; margin-top: 40px; color: #0052CC; }
+  .arch-doc h3 { font-size: 1.15em; margin-top: 28px; color: #253858; }
+  .arch-doc h4 { font-size: 1em; margin-top: 20px; color: #42526E; }
+  .arch-doc p { margin: 10px 0; }
+  .arch-doc blockquote { background: #F4F5F7; border-left: 4px solid #0052CC; padding: 12px 18px; margin: 16px 0; border-radius: 0 4px 4px 0; font-style: italic; color: #42526E; }
+  .arch-doc table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 0.92em; }
+  .arch-doc th { background: #0052CC; color: #fff; padding: 10px 14px; text-align: left; }
+  .arch-doc td { padding: 9px 14px; border: 1px solid #DFE1E6; vertical-align: top; }
+  .arch-doc tr:nth-child(even) td { background: #F4F5F7; }
+  .arch-doc code { background: #F4F5F7; padding: 2px 6px; border-radius: 3px; font-family: monospace; font-size: 0.88em; color: #BF2600; }
+  .arch-doc pre { background: #1B1F23; color: #E1E4E8; padding: 18px; border-radius: 6px; overflow-x: auto; margin: 16px 0; font-size: 0.85em; }
+  .arch-doc pre code { background: none; color: inherit; padding: 0; }
+  .arch-doc ul, .arch-doc ol { margin: 10px 0; padding-left: 26px; }
+  .arch-doc li { margin: 5px 0; }
+  .arch-doc .toc { background: #F4F5F7; border: 1px solid #DFE1E6; border-radius: 6px; padding: 16px 24px; display: inline-block; margin-bottom: 28px; min-width: 260px; }
+  .arch-doc .toc h4 { margin: 0 0 10px 0; font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.05em; color: #6B778C; }
+  .arch-doc .toc ol { margin: 0; padding-left: 20px; }
+  .arch-doc .toc li { margin: 4px 0; }
+  .arch-doc .toc a { color: #0052CC; text-decoration: none; }
+  .arch-doc .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.8em; font-weight: 600; }
+  .arch-doc .badge-req { background: #FFEBE6; color: #BF2600; }
+  .arch-doc .badge-opt { background: #E3FCEF; color: #006644; }
+  .arch-doc .pipeline-step { display: flex; align-items: flex-start; margin: 12px 0; }
+  .arch-doc .step-num { background: #0052CC; color: white; border-radius: 50%; min-width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85em; flex-shrink: 0; margin-right: 14px; margin-top: 2px; }
+  .arch-doc .step-body strong { display: block; color: #172B4D; }
+  .arch-doc .step-body span { font-size: 0.9em; color: #42526E; }
+  .arch-doc hr { border: none; border-top: 1px solid #DFE1E6; margin: 36px 0; }
+  .arch-doc .diagram-wrap { border: 1px solid #DFE1E6; border-radius: 6px; padding: 20px 16px 10px; background: #FAFBFC; margin: 16px 0; overflow-x: auto; text-align: center; }
+  .arch-doc .diagram-wrap .mermaid svg { max-width: 100%; height: auto; }
+  .arch-doc .caption { text-align: center; color: #6B778C; font-size: 0.85em; margin: 12px 0 0; border-top: 1px solid #DFE1E6; padding-top: 8px; }
+</style>
+
+<div class="arch-doc">
+
+<h1>Custom Page Builder &#8212; Architecture &amp; Design Documentation</h1>
+<p><strong>Audience:</strong> Product Managers and Developers &nbsp;|&nbsp; <strong>Last updated:</strong> April 2026</p>
+
+<div class="toc">
+  <h4>Table of Contents</h4>
+  <ol>
+    <li><a href="#s1">System Overview</a></li>
+    <li><a href="#s2">High-Level Architecture</a></li>
+    <li><a href="#s3">Request Lifecycle</a></li>
+    <li><a href="#s4">Agent Pipeline (Step-by-Step)</a></li>
+    <li><a href="#s5">Agents &#8212; Responsibilities &amp; Interactions</a></li>
+    <li><a href="#s6">External Integrations</a></li>
+    <li><a href="#s7">Data Model &amp; Storage</a></li>
+    <li><a href="#s8">Security Model</a></li>
+    <li><a href="#s9">Configuration &amp; Feature Flags</a></li>
+    <li><a href="#s10">Tech Stack Summary</a></li>
+    <li><a href="#appendix">Appendix &#8212; API Reference</a></li>
+  </ol>
+</div>
+
+<hr/>
+<h2 id="s1">1. System Overview</h2>
+<p>The <strong>Custom Page Builder</strong> is an AI-powered service that converts a plain-English marketing prompt into a fully structured custom landing page for an airline, without requiring manual design or content work.</p>
+<p>A marketer writes something like:</p>
+<blockquote>"Create a Black Friday flight deals page for passengers flying from the United States"</blockquote>
+<p>The system automatically:</p>
+<ul>
+  <li>Understands the intent (event, origin, theme, dates)</li>
+  <li>Decides which page components to include and in what order</li>
+  <li>Generates SEO-optimized titles, descriptions, and copy</li>
+  <li>Creates AI-generated content modules (deal widgets, interlinking sections, asset banners)</li>
+  <li>Persists the completed page to the OpenAir platform</li>
+</ul>
+<p>Everything runs <strong>asynchronously</strong> &#8212; the API responds instantly with a job ID, and the page is built in the background.</p>
+
+<hr/>
+<h2 id="s2">2. High-Level Architecture</h2>
+<div class="diagram-wrap">
+<div class="mermaid">
+graph TB
+    Client(["Client / Caller"])
+    Auth0(["Auth0 JWT Validation"])
+    subgraph API ["Express HTTP API"]
+        EP1["POST /generate-custom-page"]
+        EP2["GET /job/:jobId"]
+        EP3["GET /health"]
+    end
+    subgraph Orchestrator ["Main Agent"]
+        MA["MainAgent"]
+    end
+    subgraph Pipeline ["AI Agent Pipeline"]
+        A1["1. Intent Extractor"]
+        A2["2. Layout Planner"]
+        A3["3. Content Generator"]
+        A4["4. Page Assembler"]
+        A5["5. Module Coordinator"]
+    end
+    subgraph AI ["AI / LLM"]
+        Gemini["Google Gemini API"]
+    end
+    subgraph External ["External Services"]
+        OpenAir["OpenAir API airTRFX"]
+        ExtAgents["EveryMundo AI Chat API"]
+    end
+    subgraph Storage ["MongoDB Atlas"]
+        Jobs[("AICustomPageJob")]
+        Modules[("modules")]
+        Guidelines[("PageGuideline")]
+        SiteEditions[("SiteEditions")]
+    end
+    Client -->|"Bearer Token + Prompt"| EP1
+    Client -->|"Bearer Token"| EP2
+    EP1 -->|"Validate JWT"| Auth0
+    EP1 -->|"Create job, trigger async"| MA
+    MA --> A1
+    MA --> A2
+    MA --> A3
+    MA --> A4
+    MA --> A5
+    A1 -->|"generateContent"| Gemini
+    A2 -->|"generateContent"| Gemini
+    A3 -->|"generateContent"| Gemini
+    MA -->|"Read guidelines"| Guidelines
+    MA -->|"Read site editions"| SiteEditions
+    MA -->|"Create and save page"| OpenAir
+    A5 -->|"Create modules"| ExtAgents
+    A5 -->|"Save modules"| Modules
+    EP1 -->|"Write job status"| Jobs
+    MA -->|"Update job status"| Jobs
+    EP2 -->|"Read job status"| Jobs
+</div>
+<p class="caption">Figure 1 &#8212; High-Level System Architecture</p>
+</div>
+
+<h3>Component Summary</h3>
+<table>
+  <thead><tr><th>Component</th><th>Type</th><th>Responsibility</th></tr></thead>
+  <tbody>
+    <tr><td><code>Express HTTP API</code></td><td>Entry point</td><td>Receives requests, validates JWT, creates job, returns job ID</td></tr>
+    <tr><td><code>MainAgent</code></td><td>Orchestrator</td><td>Coordinates all sub-agents, manages job state, calls external APIs</td></tr>
+    <tr><td><code>IntentExtractorAgent</code></td><td>AI Sub-agent</td><td>Converts prompt text into a structured intent object via Gemini</td></tr>
+    <tr><td><code>LayoutPlannerAgent</code></td><td>AI Sub-agent</td><td>Builds ordered page component slots from guideline rules</td></tr>
+    <tr><td><code>ContentGeneratorAgent</code></td><td>AI Sub-agent</td><td>Generates SEO metadata and page copy via Gemini</td></tr>
+    <tr><td><code>PageAssemblerAgent</code></td><td>Sub-agent</td><td>Assembles final page payload (no LLM &#8212; pure data mapping)</td></tr>
+    <tr><td><code>ModuleCoordinatorAgent</code></td><td>Sub-agent</td><td>Calls EveryMundo AI Chat API to create modules in parallel</td></tr>
+    <tr><td><code>Google Gemini API</code></td><td>External AI</td><td>LLM powering intent extraction, layout enrichment, and content generation</td></tr>
+    <tr><td><code>OpenAir API</code></td><td>External Platform</td><td>airTRFX API where the generated custom page is stored</td></tr>
+    <tr><td><code>EveryMundo AI Chat API</code></td><td>External AI</td><td>Creates DPA, interlinking, and asset content modules</td></tr>
+    <tr><td><code>Auth0</code></td><td>External Auth</td><td>JWT RS256 token validation</td></tr>
+    <tr><td><code>MongoDB Atlas</code></td><td>Storage</td><td>Stores jobs, modules, and page guidelines</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h2 id="s3">3. Request Lifecycle</h2>
+<p>The system uses an <strong>async job pattern</strong>: the HTTP request returns immediately (202 Accepted), while page generation runs entirely in the background.</p>
+<div class="diagram-wrap">
+<div class="mermaid">
+sequenceDiagram
+    participant Client
+    participant API as Express API
+    participant DB as MongoDB
+    participant MA as MainAgent
+    participant Gemini as Google Gemini
+    participant OpenAir as OpenAir API
+    participant ExtAPI as EveryMundo AI Chat
+    Client->>API: POST /generate-custom-page
+    API->>API: Validate Auth0 JWT
+    API->>DB: Insert job status INITIATED
+    API-->>Client: 202 Accepted with job_id
+    Note over MA,ExtAPI: Async background processing
+    MA->>DB: Read PageGuideline if provided
+    MA->>Gemini: Extract intent from prompt
+    Gemini-->>MA: Structured Intent JSON
+    MA->>DB: Resolve site editions from origin
+    MA->>Gemini: Plan layout enrichment
+    Gemini-->>MA: Layout with slot enrichments
+    MA->>OpenAir: Fetch existing page URLs
+    MA->>Gemini: Generate SEO metadata
+    MA->>Gemini: Generate page content and URL slug
+    Gemini-->>MA: SEO and content JSON
+    MA->>OpenAir: POST create custom page
+    OpenAir-->>MA: new page ID
+    par Module creation in parallel
+        MA->>ExtAPI: Create DPA module
+        MA->>ExtAPI: Create Interlinking module
+        MA->>ExtAPI: Create Asset module
+    end
+    ExtAPI-->>MA: Module IDs and payloads
+    MA->>OpenAir: PATCH save layout with module IDs
+    MA->>DB: Update modules collection
+    MA->>DB: Update job to COMPLETED
+    Client->>API: GET /job/job_id
+    API->>DB: Read job
+    API-->>Client: COMPLETED with result
+</div>
+<p class="caption">Figure 2 &#8212; Request &amp; Async Processing Sequence</p>
+</div>
+
+<h3>Lifecycle Summary</h3>
+<table>
+  <thead><tr><th>Phase</th><th>Who</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Sync (immediate)</strong></td><td>Express API</td><td>Validates JWT, creates job with status <code>INITIATED</code>, returns <code>202</code> with a <code>job_id</code></td></tr>
+    <tr><td><strong>Async (background)</strong></td><td>MainAgent</td><td>Runs the full 8-step pipeline; updates status to <code>PROCESSING</code> then <code>COMPLETED</code> or <code>FAILED</code></td></tr>
+    <tr><td><strong>Polling</strong></td><td>Client</td><td>Calls <code>GET /job/:jobId</code> to check status and retrieve the result</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h2 id="s4">4. Agent Pipeline (Step-by-Step)</h2>
+<p>The <code>MainAgent</code> orchestrates five specialized sub-agents in sequence.</p>
+<div class="diagram-wrap">
+<div class="mermaid">
+flowchart TD
+    Start([Request received]) --> G0
+    G0["Step 0 - Load Guidelines
+Fetch PageGuideline from MongoDB"] --> S1
+    S1["Step 1 - Intent Extraction
+IntentExtractorAgent
+Parses prompt into structured Intent"] --> S2
+    S2["Step 2 - Site Edition Resolution
+Maps origin to site edition names"] --> S3
+    S3["Step 3 - Layout Planning
+LayoutPlannerAgent
+Builds ordered slots, enriches via LLM"] --> S4
+    S4["Step 4 - Content Generation
+ContentGeneratorAgent
+SEO metadata, page copy, URL slug"] --> S5
+    S5["Step 5 - Page Assembly
+PageAssemblerAgent
+Builds complete OpenAir API payload"] --> S6
+    S6["Step 6 - OpenAir Persistence
+POST page to get custom page ID"] --> S7
+    S7["Step 7 - Module Coordination parallel
+ModuleCoordinatorAgent
+DPA, Interlinking, Asset via external API"] --> S8
+    S8["Step 8 - Layout Save
+PATCH layout with module IDs"] --> End([Job COMPLETED])
+</div>
+<p class="caption">Figure 3 &#8212; Agent Pipeline Flowchart</p>
+</div>
+
+<div class="pipeline-step"><div class="step-num">0</div><div class="step-body"><strong>Load Guidelines</strong><span>Fetches the <code>PageGuideline</code> from MongoDB. Falls back to system defaults if not supplied.</span></div></div>
+<div class="pipeline-step"><div class="step-num">1</div><div class="step-body"><strong>Intent Extraction &#8212; IntentExtractorAgent</strong><span>Sends the prompt to Gemini. Returns a structured <code>Intent</code>: theme, event, origin, destination, date range, time_bound.</span></div></div>
+<div class="pipeline-step"><div class="step-num">2</div><div class="step-body"><strong>Site Edition Resolution</strong><span>Translates origin location (e.g., "United States") into site edition identifiers (e.g., <code>us_en</code>, <code>us_es</code>) from MongoDB.</span></div></div>
+<div class="pipeline-step"><div class="step-num">3</div><div class="step-body"><strong>Layout Planning &#8212; LayoutPlannerAgent</strong><span>Determines which page slots to include and in what order. Calls Gemini once to enrich each slot with a headline, theme, and content filters.</span></div></div>
+<div class="pipeline-step"><div class="step-num">4</div><div class="step-body"><strong>Content Generation &#8212; ContentGeneratorAgent</strong><span>Two Gemini calls: (1) SEO metadata, (2) page copy + URL slug. URL call receives existing slugs to avoid duplicates.</span></div></div>
+<div class="pipeline-step"><div class="step-num">5</div><div class="step-body"><strong>Page Assembly &#8212; PageAssemblerAgent</strong><span>No LLM. Pure data mapping &#8212; translates all generated pieces into the exact payload the OpenAir API expects.</span></div></div>
+<div class="pipeline-step"><div class="step-num">6</div><div class="step-body"><strong>OpenAir Persistence</strong><span>POSTs the page to OpenAir and receives the new custom page ID. Layout is applied separately after module IDs are known.</span></div></div>
+<div class="pipeline-step"><div class="step-num">7</div><div class="step-body"><strong>Module Coordination &#8212; Parallel &#8212; ModuleCoordinatorAgent</strong><span>Fires all module creation requests in parallel. Each slot gets a unique, angle-varied prompt from a curated pool.</span></div></div>
+<div class="pipeline-step"><div class="step-num">8</div><div class="step-body"><strong>Layout Save</strong><span>PATCHes the layout with resolved module IDs to OpenAir. Updates the MongoDB job to <code>COMPLETED</code> with the full result.</span></div></div>
+
+<hr/>
+<h2 id="s5">5. Agents &#8212; Responsibilities &amp; Interactions</h2>
+
+<h3>MainAgent (Orchestrator)</h3>
+<table>
+  <thead><tr><th>Responsibility</th><th>Details</th></tr></thead>
+  <tbody>
+    <tr><td>Job lifecycle</td><td>Reads/writes <code>AICustomPageJob</code> MongoDB collection throughout the pipeline</td></tr>
+    <tr><td>Guidelines resolution</td><td>Merges tenant-level <code>PageGuideline</code> with system-level defaults</td></tr>
+    <tr><td>Event window calculation</td><td>Uses Gemini to select the best-matching event window and adjusts intent dates</td></tr>
+    <tr><td>URL deduplication</td><td>Ensures the generated URL slug does not collide with existing custom page URLs</td></tr>
+    <tr><td>Auth token forwarding</td><td>Passes the caller's original Bearer token downstream to OpenAir and EveryMundo AI Chat API</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h3>Agent 1 &#8212; IntentExtractorAgent</h3>
+<p>Converts a free-text marketing prompt into a structured <code>Intent</code> object via Gemini. Includes date normalization &#8212; past dates are advanced to the next upcoming occurrence.</p>
+<table>
+  <thead><tr><th>Field</th><th>Type</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td><code>theme</code></td><td>string</td><td>"Black Friday Flight Deals"</td></tr>
+    <tr><td><code>event</code></td><td>string | null</td><td>"Black Friday"</td></tr>
+    <tr><td><code>origin</code></td><td>string</td><td>"United States"</td></tr>
+    <tr><td><code>intent_location_type</code></td><td>enum</td><td>Region / Country / State / City / Airport</td></tr>
+    <tr><td><code>destination</code></td><td>string[]</td><td>["Domestic", "International"]</td></tr>
+    <tr><td><code>goal</code></td><td>string</td><td>"Inspiration + Conversion"</td></tr>
+    <tr><td><code>time_bound</code></td><td>boolean</td><td>true</td></tr>
+    <tr><td><code>start_date</code></td><td>ISO date</td><td>"2026-11-27"</td></tr>
+    <tr><td><code>end_date</code></td><td>ISO date</td><td>"2026-12-04"</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h3>Agent 2 &#8212; LayoutPlannerAgent</h3>
+<p>Decides which page components to include and in what order. Two-phase: (1) rules phase selects required slots from the active guideline, (2) enrichment phase calls Gemini to add headline, theme, and content filters per slot.</p>
+<table>
+  <thead><tr><th>Type</th><th>Category</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>page_header</code></td><td>Structural</td><td>Top site header &#8212; always present</td></tr>
+    <tr><td><code>dpa_headline</code></td><td>Structural</td><td>H1 headline for the page</td></tr>
+    <tr><td><code>booking_mask</code></td><td>Structural</td><td>Flight search form</td></tr>
+    <tr><td><code>booking_popup</code></td><td>Structural</td><td>Booking popup overlay</td></tr>
+    <tr><td><code>page_footer</code></td><td>Structural</td><td>Bottom site footer &#8212; always present</td></tr>
+    <tr><td><code>dpa</code></td><td>Module</td><td>Dynamic Pricing Advertisement &#8212; live flight deal cards</td></tr>
+    <tr><td><code>interlinking</code></td><td>Module</td><td>Destination guides and interlinking content</td></tr>
+    <tr><td><code>asset / axon</code></td><td>Module</td><td>Visual banner / hero image creative</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h3>Agent 3 &#8212; ContentGeneratorAgent</h3>
+<p>Two Gemini calls: (1) SEO metadata with guideline-enforced character limits; (2) page copy and unique URL slug (existing slugs passed in to prevent duplicates).</p>
+
+<hr/>
+<h3>Agent 4 &#8212; PageAssemblerAgent</h3>
+<p>No LLM calls. Pure data mapping &#8212; translates the layout slot list and module IDs into the layout dictionary and modular layout array formats the OpenAir API expects.</p>
+
+<hr/>
+<h3>Agent 5 &#8212; ModuleCoordinatorAgent</h3>
+<ul>
+  <li>All requests fire <strong>in parallel</strong> via <code>Promise.all()</code></li>
+  <li>Each slot gets a <strong>unique, varied prompt</strong> from a curated marketing angle bank</li>
+  <li>Prompt angles rotate by slot index</li>
+  <li>Results saved to the <code>modules</code> MongoDB collection</li>
+</ul>
+<table>
+  <thead><tr><th>Agent Name</th><th>Module Type</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td><code>dpa</code></td><td>Dynamic Pricing</td><td>Flight deal cards with live pricing</td></tr>
+    <tr><td><code>interlinking</code></td><td>Interlinking</td><td>Destination guide links and travel content</td></tr>
+    <tr><td><code>axon</code></td><td>Asset</td><td>Visual banner / hero image creative</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h2 id="s6">6. External Integrations</h2>
+<div class="diagram-wrap">
+<div class="mermaid">
+graph LR
+    subgraph This["Custom Page Builder"]
+        MA["MainAgent"]
+        A1["IntentExtractor"]
+        A2["LayoutPlanner"]
+        A3["ContentGenerator"]
+        A5["ModuleCoordinator"]
+    end
+    subgraph Google["Google Cloud"]
+        Gemini["Gemini API"]
+    end
+    subgraph EM["EveryMundo Platform"]
+        OpenAir["OpenAir API"]
+        EMChat["AI Chat API"]
+    end
+    subgraph Auth["Auth Layer"]
+        Auth0["Auth0 JWT RS256"]
+    end
+    A1 -- "intent extraction" --> Gemini
+    A2 -- "layout enrichment" --> Gemini
+    A3 -- "SEO and content" --> Gemini
+    MA -- "event window resolution" --> Gemini
+    MA -- "create page" --> OpenAir
+    MA -- "fetch existing URLs" --> OpenAir
+    MA -- "save layout" --> OpenAir
+    A5 -- "create DPA" --> EMChat
+    A5 -- "create Interlinking" --> EMChat
+    A5 -- "create Asset" --> EMChat
+    MA -- "validate JWT" --> Auth0
+</div>
+<p class="caption">Figure 4 &#8212; External Integrations Map</p>
+</div>
+
+<h3>Google Gemini</h3>
+<table>
+  <thead><tr><th>Property</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Used by</td><td>IntentExtractor, LayoutPlanner, ContentGenerator, MainAgent</td></tr>
+    <tr><td>Model</td><td><code>gemini-2.0-flash-lite</code> &#8212; configurable with auto-fallback</td></tr>
+    <tr><td>Auth</td><td>API key via <code>GOOGLE_API_KEY</code> env variable</td></tr>
+    <tr><td>Endpoint</td><td><code>https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent</code></td></tr>
+  </tbody>
+</table>
+
+<h3>OpenAir API (airTRFX)</h3>
+<table>
+  <thead><tr><th>Property</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Purpose</td><td>Persisting the generated custom page and layout to the airline's OpenAir tenant</td></tr>
+    <tr><td>Calls</td><td>GET existing URLs, POST create page, PATCH layout with modules</td></tr>
+    <tr><td>Auth</td><td>Caller's original Auth0 Bearer token forwarded as-is</td></tr>
+  </tbody>
+</table>
+
+<h3>EveryMundo AI Chat API</h3>
+<table>
+  <thead><tr><th>Property</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Purpose</td><td>Create AI-generated content modules (DPA, interlinking, asset banners)</td></tr>
+    <tr><td>Endpoint</td><td><code>POST /ai/chat</code></td></tr>
+    <tr><td>Controlled by</td><td><code>MODULE_CREATION_ENABLED</code> feature flag</td></tr>
+    <tr><td>Auth</td><td>Caller Bearer token forwarded with tenant metadata</td></tr>
+  </tbody>
+</table>
+
+<h3>Auth0</h3>
+<table>
+  <thead><tr><th>Property</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Purpose</td><td>Authenticating all inbound API requests</td></tr>
+    <tr><td>Token type</td><td>JWT RS256</td></tr>
+    <tr><td>Library</td><td><code>express-oauth2-jwt-bearer</code> validates every protected endpoint</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h2 id="s7">7. Data Model &amp; Storage</h2>
+<div class="diagram-wrap">
+<div class="mermaid">
+erDiagram
+    AICustomPageJob {
+        string job_id PK
+        string status
+        string prompt
+        string airline_code
+        string airline_id
+        string language
+        string page_guideline_id
+        object result
+        date created_at
+        date updated_at
+    }
+    modules {
+        string module_id PK
+        string module_type
+        string display_name
+        object payload
+        string prompt_used
+        string created_via
+        date created_at
+    }
+    PageGuideline {
+        objectId _id PK
+        string category_name
+        object required_components
+        array layout_order
+        object content_tone
+        object seo_guidelines
+        object event_windows
+    }
+    AICustomPageJob ||--o{ modules : "references via layout"
+    AICustomPageJob }o--o| PageGuideline : "optionally configured with"
+</div>
+<p class="caption">Figure 5 &#8212; MongoDB Collections ER Diagram</p>
+</div>
+
+<h4>AICustomPageJob Fields</h4>
+<table>
+  <thead><tr><th>Field</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>job_id</code></td><td>Unique job identifier</td></tr>
+    <tr><td><code>status</code></td><td><code>INITIATED</code> | <code>PROCESSING</code> | <code>COMPLETED</code> | <code>FAILED</code></td></tr>
+    <tr><td><code>prompt</code></td><td>Original marketing prompt from the caller</td></tr>
+    <tr><td><code>airline_code</code></td><td>IATA airline code</td></tr>
+    <tr><td><code>airline_id</code></td><td>MongoDB ID of the airline record in OpenAir</td></tr>
+    <tr><td><code>language</code></td><td>Language tag, e.g. <code>English_en</code></td></tr>
+    <tr><td><code>page_guideline_id</code></td><td>Reference to the <code>PageGuideline</code> document used (if any)</td></tr>
+    <tr><td><code>result</code></td><td>Full result payload once the job completes</td></tr>
+  </tbody>
+</table>
+
+<h3>Job Status Flow</h3>
+<div class="diagram-wrap">
+<div class="mermaid">
+stateDiagram-v2
+    [*] --> INITIATED : POST /generate-custom-page
+    INITIATED --> PROCESSING : MainAgent starts
+    PROCESSING --> COMPLETED : All steps succeed
+    PROCESSING --> FAILED : Unrecoverable error
+    COMPLETED --> [*]
+    FAILED --> [*]
+</div>
+<p class="caption">Figure 6 &#8212; Job Status State Machine</p>
+</div>
+
+<h3>PageGuideline Document</h3>
+<p>Guidelines configure how the AI builds each page. Can be tenant-specific or shared. Falls back to system defaults in <code>config/guidelines.ts</code> when no <code>page_guideline_id</code> is provided.</p>
+<table>
+  <thead><tr><th>Field</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>category_name</code></td><td>Human-readable label e.g. "Seasonal Campaign - Black Friday"</td></tr>
+    <tr><td><code>required_components</code></td><td>Which slots must appear, with min/max instance counts</td></tr>
+    <tr><td><code>layout_order</code></td><td>Exact top-to-bottom component sequence</td></tr>
+    <tr><td><code>content_tone</code></td><td>Allowed and prohibited copy descriptors</td></tr>
+    <tr><td><code>seo_guidelines</code></td><td>Title tag and meta description length limits</td></tr>
+    <tr><td><code>event_windows</code></td><td>Days before/after each named event the page is active</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h2 id="s8">8. Security Model</h2>
+<table>
+  <thead><tr><th>Concern</th><th>Mechanism</th></tr></thead>
+  <tbody>
+    <tr><td><strong>API Authentication</strong></td><td>Every endpoint except <code>/health</code> requires a valid Auth0 JWT Bearer token (RS256).</td></tr>
+    <tr><td><strong>Token forwarding</strong></td><td>The caller's token is forwarded as-is to downstream services. No service-level secret shared.</td></tr>
+    <tr><td><strong>Credentials</strong></td><td>All secrets read exclusively from environment variables. Never hardcoded in source.</td></tr>
+    <tr><td><strong>Input validation</strong></td><td>Required fields validated at the API layer. All Gemini outputs parsed through Zod schemas.</td></tr>
+    <tr><td><strong>URL sanitization</strong></td><td>Page names sanitized to alphanumeric. URL slugs restricted to lowercase letters, digits, and hyphens.</td></tr>
+    <tr><td><strong>No direct DB exposure</strong></td><td>MongoDB only accessible internally. No raw user-supplied query params reach the DB without validation.</td></tr>
+    <tr><td><strong>DRAFT only</strong></td><td>The system never publishes pages. All created pages require human review before going live.</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h2 id="s9">9. Configuration &amp; Feature Flags</h2>
+<table>
+  <thead><tr><th>Variable</th><th>Purpose</th><th>Default</th></tr></thead>
+  <tbody>
+    <tr><td><code>GOOGLE_API_KEY</code></td><td>Gemini API authentication</td><td><span class="badge badge-req">required</span></td></tr>
+    <tr><td><code>GOOGLE_MODEL</code></td><td>Gemini model ID</td><td><code>gemini-2.0-flash-lite</code></td></tr>
+    <tr><td><code>MONGODB_URI</code></td><td>MongoDB Atlas connection string</td><td><span class="badge badge-req">required</span></td></tr>
+    <tr><td><code>MONGODB_DB</code></td><td>MongoDB database name</td><td><span class="badge badge-req">required</span></td></tr>
+    <tr><td><code>AUTH0_DOMAIN</code></td><td>Auth0 tenant domain</td><td><span class="badge badge-req">required</span></td></tr>
+    <tr><td><code>AUTH0_AUDIENCE</code></td><td>Expected JWT audience(s), comma-separated</td><td><span class="badge badge-req">required</span></td></tr>
+    <tr><td><code>EXTERNAL_AGENT_API_URL</code></td><td>EveryMundo AI Chat API base URL</td><td>https://api-dev.everymundo.io/ai/chat</td></tr>
+    <tr><td><code>OPENAIR_API_BASE_URL</code></td><td>OpenAir REST API base URL</td><td>https://openair-api-dev.everymundo.com</td></tr>
+    <tr><td><code>MODULE_CREATION_ENABLED</code></td><td>Feature flag &#8212; enables module creation</td><td><code>true</code></td></tr>
+    <tr><td><code>PORT</code></td><td>HTTP server port</td><td><code>8000</code></td></tr>
+    <tr><td><code>AGENT_TIMEOUT</code></td><td>Max ms per Gemini call</td><td><code>60000</code></td></tr>
+    <tr><td><code>AGENT_MAX_TOKENS</code></td><td>Max tokens per Gemini response</td><td><code>4096</code></td></tr>
+    <tr><td><code>AGENT_TEMPERATURE</code></td><td>LLM creativity 0=deterministic, 1=most creative</td><td><code>0.7</code></td></tr>
+  </tbody>
+</table>
+<p>When <code>MODULE_CREATION_ENABLED=false</code>, the pipeline skips Step 7. The custom page is still created in OpenAir with structural layout, but no DPA/interlinking/asset modules are attached.</p>
+
+<hr/>
+<h2 id="s10">10. Tech Stack Summary</h2>
+<table>
+  <thead><tr><th>Layer</th><th>Technology</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td>Runtime</td><td>Node.js 20+</td><td>Server environment</td></tr>
+    <tr><td>Language</td><td>TypeScript 5.3+</td><td>Type-safe development</td></tr>
+    <tr><td>HTTP Framework</td><td>Express</td><td>REST API server</td></tr>
+    <tr><td>AI / LLM</td><td>Google Gemini via REST</td><td>Intent extraction, layout enrichment, content generation</td></tr>
+    <tr><td>Schema Validation</td><td>Zod</td><td>Runtime validation of all structured data</td></tr>
+    <tr><td>Database</td><td>MongoDB Atlas</td><td>Job tracking, module storage, page guidelines</td></tr>
+    <tr><td>Authentication</td><td>Auth0 + express-oauth2-jwt-bearer</td><td>JWT RS256 token validation</td></tr>
+    <tr><td>HTTP Client</td><td>Axios</td><td>Calls to Gemini, OpenAir, EveryMundo AI Chat</td></tr>
+    <tr><td>Containerization</td><td>Docker + Docker Compose</td><td>Deployment</td></tr>
+  </tbody>
+</table>
+
+<hr/>
+<h2 id="appendix">Appendix &#8212; API Reference</h2>
+
+<h3>POST /generate-custom-page</h3>
+<p>Creates a new custom page generation job. Returns immediately. Authentication required.</p>
+<pre><code>{
+  "prompt": "Create a Black Friday deals page for flights from the United States",
+  "airline_code": "AA",
+  "airline_id": "60a1b2c3d4e5f6a7b8c9d0e1",
+  "language": "English_en",
+  "airline_name": "American Airlines",
+  "page_guideline_id": "664f1a2b3c4d5e6f7a8b9c0d"
+}</code></pre>
+<table>
+  <thead><tr><th>Field</th><th>Required</th><th>Description</th></tr></thead>
+  <tbody>
+    <tr><td><code>prompt</code></td><td><span class="badge badge-req">required</span></td><td>Free-text marketing brief</td></tr>
+    <tr><td><code>airline_code</code></td><td><span class="badge badge-req">required</span></td><td>IATA airline code</td></tr>
+    <tr><td><code>airline_id</code></td><td><span class="badge badge-req">required</span></td><td>MongoDB ID of the airline in OpenAir</td></tr>
+    <tr><td><code>language</code></td><td><span class="badge badge-opt">optional</span></td><td>Default: <code>English_en</code></td></tr>
+    <tr><td><code>airline_name</code></td><td><span class="badge badge-opt">optional</span></td><td>Forwarded to EveryMundo module agents</td></tr>
+    <tr><td><code>page_guideline_id</code></td><td><span class="badge badge-opt">optional</span></td><td>24-char MongoDB ObjectId of a PageGuideline document</td></tr>
+  </tbody>
+</table>
+<p><strong>Response 202 Accepted:</strong></p>
+<pre><code>{ "job_id": "cp_job_AA_1714500000000_abc12", "status": "INITIATED", "message": "Custom page generation started" }</code></pre>
+
+<hr/>
+<h3>GET /job/:jobId</h3>
+<p>Polls for job status. Authentication required.</p>
+<pre><code>{ "job_id": "cp_job_AA_1714500000000_abc12", "status": "COMPLETED", "result": { "custom_page_id": "...", "url": "black-friday-flight-deals" } }</code></pre>
+<p><strong>Status values:</strong> <code>INITIATED</code> &nbsp;&#183;&nbsp; <code>PROCESSING</code> &nbsp;&#183;&nbsp; <code>COMPLETED</code> &nbsp;&#183;&nbsp; <code>FAILED</code></p>
+
+<hr/>
+<h3>GET /health</h3>
+<p>Returns service health. <strong>No authentication required.</strong></p>
+<pre><code>{ "status": "healthy", "service": "custom-page-builder-agent", "implementation": "nodejs-google-adk" }</code></pre>
+
+</div>
